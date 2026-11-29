@@ -695,6 +695,61 @@ table.vgrid td.field .decl { display: block; color: var(--muted); font-family: v
   color: var(--muted);
 }
 
+/* --- Lesson nav --------------------------------------------------------- */
+
+.lesson-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-top: 1.4rem;
+}
+
+.lesson-nav a {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0.75rem 0.95rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  text-decoration: none;
+  line-height: 1.35;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.lesson-nav a:hover {
+  border-color: var(--accent);
+  background: #fffaf3;
+}
+
+.lesson-nav .dir {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-family: var(--sans);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.lesson-nav a:hover .dir { color: var(--accent); }
+
+.lesson-nav .title {
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.lesson-nav .desc {
+  display: block;
+  margin-top: 0.2rem;
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.lesson-nav .nav-next { text-align: right; }
+
 /* --- Print -------------------------------------------------------------- */
 
 @media print {
@@ -932,9 +987,10 @@ const saved = <span class="k">yield*</span> repo.insert(draft)</code></pre>
         <p class="ask">
           <strong>Ask your teacher.</strong> Tell me which of the six types still feels like a black box.
         </p>
-        <p class="next">
-          Next: <em>The repository is not magic</em>. Rebuild <code>SqlModel.makeRepository</code> with <code>SqlSchema</code> and <code>sql</code> fragments.
-        </p>
+        <nav class="lesson-nav">
+          <a class="nav-prev" href="../index.html"><span class="dir">Course home</span><span class="title">Effect SQL</span></a>
+          <a class="nav-next" href="0002-repository-not-magic.html"><span class="dir">Next</span><span class="title">The repository is not magic</span><span class="desc">Rebuild <code>SqlModel.makeRepository</code> with <code>SqlSchema</code> and <code>sql</code> fragments.</span></a>
+        </nav>
       </div>
     </main>
   </div>

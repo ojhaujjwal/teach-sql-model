@@ -695,6 +695,61 @@ table.vgrid td.field .decl { display: block; color: var(--muted); font-family: v
   color: var(--muted);
 }
 
+/* --- Lesson nav --------------------------------------------------------- */
+
+.lesson-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-top: 1.4rem;
+}
+
+.lesson-nav a {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0.75rem 0.95rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  text-decoration: none;
+  line-height: 1.35;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.lesson-nav a:hover {
+  border-color: var(--accent);
+  background: #fffaf3;
+}
+
+.lesson-nav .dir {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-family: var(--sans);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.lesson-nav a:hover .dir { color: var(--accent); }
+
+.lesson-nav .title {
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.lesson-nav .desc {
+  display: block;
+  margin-top: 0.2rem;
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.lesson-nav .nav-next { text-align: right; }
+
 /* --- Print -------------------------------------------------------------- */
 
 @media print {
@@ -874,9 +929,10 @@ it(<span class="s">"saves a task"</span>, <span class="k">async</span> () =&gt; 
         <p class="ask">
           <strong>Ask your teacher.</strong> Ask me to add a property you want your own ORM to guarantee.
         </p>
-        <p class="next">
-          Next: your project. Point the harness at your real tables.
-        </p>
+        <nav class="lesson-nav">
+          <a class="nav-prev" href="0004-reuse-or-rebuild.html"><span class="dir">Previous</span><span class="title">Reuse or rebuild</span></a>
+          <a class="nav-next" href="0006-the-report-is-the-contract.html"><span class="dir">Next</span><span class="title">The report is the contract</span><span class="desc">Verdicts, not booleans — the report is the failure message.</span></a>
+        </nav>
       </div>
     </main>
   </div>
