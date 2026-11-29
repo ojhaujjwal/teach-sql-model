@@ -1,6 +1,6 @@
 # Effect SQL — a course, built as a project
 
-Five short lessons on Effect SQL — `Model.Class`, `SqlModel`, and `sql` fragments —
+Six short lessons on Effect SQL — `Model.Class`, `SqlModel`, and `sql` fragments —
 taught by building a small type-safe ORM against SQLite. Every lesson anchors new
 concepts to TypeORM equivalents, and every claim is verified against the vendored
 Effect source before it is taught.
@@ -12,6 +12,7 @@ Effect source before it is taught.
 | 03 | [Fragments compose](lessons/0003-fragments-compose.html) | typed SQL fragments compose where strings do not |
 | 04 | [The schema is the fixture](lessons/0004-the-schema-is-the-fixture.html) | the model derives the generators; one harness tests any repository |
 | 05 | [The report is the contract](lessons/0005-the-report-is-the-contract.html) | verdicts, not booleans; the report is the failure message |
+| 06 | [The query builder](lessons/0006-the-query-builder.html) | the model is the field registry; the builder meets the harness |
 
 ## The playground
 

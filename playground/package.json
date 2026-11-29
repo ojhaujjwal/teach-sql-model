@@ -7,6 +7,7 @@
     "0002": "tsx 0002-repository.ts",
     "0003": "tsx 0003-fragments.ts",
     "0004": "tsx 0004-repository-pbt.ts",
+    "0006": "tsx 0006-query-builder.ts",
     "probe": "tsx probe-arbitrary.ts",
     "falsify": "tsx _probe3.ts",
     "check": "tsc --noEmit",

@@ -1,0 +1,1019 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lesson 06 — The query builder</title>
+  <style>
+/* ==========================================================================
+   Effect SQL course — shared stylesheet
+   Tufte-ish: warm paper, one measure, margin notes, print-first.
+   ========================================================================== */
+
+:root {
+  --paper: #fcfaf5;
+  --paper-2: #f5efe3;
+  --paper-3: #efe7d7;
+  --ink: #24211c;
+  --ink-soft: #4a453c;
+  --muted: #746c5e;
+  --rule: #ddd3c1;
+  --rule-strong: #c7bba4;
+  --accent: #8a3b2a;
+  --accent-soft: #f3e4de;
+  --green: #2f5d50;
+  --green-soft: #e4efe9;
+  --correct: #2c6b4b;
+  --correct-bg: #e6f1e9;
+  --wrong: #a33a2a;
+  --wrong-bg: #f6e5e0;
+  --code-bg: #f2ecdf;
+  --code-ink: #33302a;
+  --measure: 44rem;
+  --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --serif: "Charter", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 19px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  font-family: var(--serif);
+  line-height: 1.62;
+}
+
+::selection { background: var(--accent-soft); }
+
+/* --- Layout ------------------------------------------------------------- */
+
+.page {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 3.5rem 2rem 6rem;
+}
+
+.lesson-body {
+  max-width: var(--measure);
+}
+
+.masthead {
+  max-width: var(--measure);
+  margin-bottom: 3.5rem;
+}
+
+.masthead .eyebrow {
+  margin: 0 0 0.9rem;
+}
+
+.masthead h1 {
+  margin: 0;
+  font-size: clamp(2.35rem, 6vw, 3.6rem);
+  line-height: 1.02;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.masthead .subtitle {
+  margin: 1.1rem 0 0;
+  font-size: 1.18rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  max-width: 38rem;
+}
+
+.masthead .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  margin-top: 1.6rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.masthead .meta strong {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+/* --- Typography --------------------------------------------------------- */
+
+.eyebrow {
+  font-family: var(--sans);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+h2 {
+  margin: 3.2rem 0 0.8rem;
+  font-size: 1.55rem;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  margin: 2.1rem 0 0.5rem;
+  font-size: 1.08rem;
+  line-height: 1.3;
+  font-weight: 650;
+}
+
+p { margin: 0 0 1rem; }
+
+.lede {
+  font-size: 1.1rem;
+  color: var(--ink-soft);
+}
+
+a {
+  color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+a:hover { color: var(--ink); }
+
+strong { font-weight: 650; }
+
+em { font-style: italic; }
+
+ul, ol { margin: 0 0 1rem; padding-left: 1.35rem; }
+li { margin-bottom: 0.35rem; }
+li::marker { color: var(--accent); }
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: 2.6rem 0;
+}
+
+.small {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* --- Sidenotes ---------------------------------------------------------- */
+
+.sidenote {
+  float: right;
+  clear: right;
+  width: 14.5rem;
+  margin: 0.3rem -18.5rem 1.2rem 0;
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  line-height: 1.48;
+  color: var(--muted);
+  border-top: 1px solid var(--rule-strong);
+  padding-top: 0.5rem;
+}
+
+.sidenote strong { color: var(--ink-soft); }
+
+@media (max-width: 1180px) {
+  .sidenote {
+    float: none;
+    width: auto;
+    max-width: var(--measure);
+    margin: 1rem 0 1.4rem;
+    padding: 0.7rem 0 0 0.9rem;
+    border-top: 0;
+    border-left: 2px solid var(--rule-strong);
+  }
+}
+
+/* --- Code --------------------------------------------------------------- */
+
+code {
+  font-family: var(--mono);
+  font-size: 0.84em;
+  background: var(--code-bg);
+  border-radius: 3px;
+  padding: 0.08em 0.28em;
+}
+
+pre {
+  margin: 1.2rem 0 1.5rem;
+  padding: 1rem 1.15rem;
+  overflow-x: auto;
+  background: var(--code-bg);
+  border-left: 3px solid var(--rule-strong);
+  border-radius: 0 4px 4px 0;
+  font-family: var(--mono);
+  font-size: 0.79rem;
+  line-height: 1.55;
+  color: var(--code-ink);
+  tab-size: 2;
+}
+
+pre code {
+  background: none;
+  padding: 0;
+  font-size: 1em;
+}
+
+pre .c { color: #8a7f6c; font-style: italic; }
+pre .k { color: var(--accent); }
+pre .s { color: var(--green); }
+pre .m { color: #6c5a2e; }
+
+.code-card {
+  margin: 1.4rem 0 1.6rem;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--paper-2);
+}
+
+.code-card .code-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.5rem 0.9rem;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--sans);
+  font-size: 0.67rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.code-card pre {
+  margin: 0;
+  border-left: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* --- Tables ------------------------------------------------------------- */
+
+.table-wrap {
+  margin: 1.3rem 0 1.7rem;
+  overflow-x: auto;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--sans);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+th {
+  text-align: left;
+  vertical-align: bottom;
+  padding: 0.65rem 0.6rem;
+  border-bottom: 1px solid var(--rule-strong);
+  font-weight: 650;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+td {
+  padding: 0.55rem 0.6rem;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+
+tr:last-child td { border-bottom: 0; }
+
+td.yes { color: var(--correct); font-weight: 700; }
+td.no { color: var(--rule-strong); }
+.nowrap { white-space: nowrap; }
+td.auto { color: var(--green); font-style: italic; white-space: nowrap; }
+
+.table-caption {
+  margin: -1.1rem 0 1.6rem;
+  font-family: var(--sans);
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+/* --- Callouts ----------------------------------------------------------- */
+
+.callout {
+  position: relative;
+  margin: 1.8rem 0;
+  padding: 0.9rem 1.1rem 0.9rem 1.25rem;
+  background: var(--paper-2);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 4px 4px 0;
+  font-size: 0.93rem;
+  line-height: 1.55;
+}
+
+.callout > .label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-family: var(--sans);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.callout p:last-child { margin-bottom: 0; }
+
+.callout.green { border-left-color: var(--green); background: var(--green-soft); }
+.callout.green > .label { color: var(--green); }
+
+/* --- Tags --------------------------------------------------------------- */
+
+.tag {
+  display: inline-block;
+  padding: 0.08em 0.4em;
+  border: 1px solid var(--rule-strong);
+  border-radius: 3px;
+  background: var(--paper);
+  font-family: var(--mono);
+  font-size: 0.74em;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.tag.db { border-color: #cdb9a6; background: #f7ede2; }
+.tag.json { border-color: #b9c9c0; background: #eaf1ec; }
+
+/* --- Quiz --------------------------------------------------------------- */
+
+.quiz {
+  margin: 2rem 0;
+  padding: 1.3rem 1.35rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 5px;
+  background: #fffdf8;
+}
+
+.quiz-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 0.7rem;
+  font-family: var(--sans);
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.quiz-progress { color: var(--muted); letter-spacing: 0.04em; }
+
+.quiz-question + .quiz-question {
+  margin-top: 1.6rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--rule);
+}
+
+.quiz-prompt {
+  margin: 0 0 0.8rem;
+  font-size: 0.98rem;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+.quiz-options {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.quiz-option {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease, transform 120ms ease;
+}
+
+.quiz-option:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: #fffaf3;
+}
+
+.quiz-option:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.quiz-option .letter {
+  flex: 0 0 1.1rem;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.quiz-option.is-correct {
+  border-color: var(--correct);
+  background: var(--correct-bg);
+}
+
+.quiz-option.is-correct .letter { color: var(--correct); }
+
+.quiz-option.is-wrong {
+  border-color: var(--wrong);
+  background: var(--wrong-bg);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--wrong);
+}
+
+.quiz-option:disabled { cursor: default; }
+
+.quiz-feedback {
+  min-height: 1.4em;
+  margin: 0.55rem 0 0;
+  font-family: var(--sans);
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.quiz-feedback.good { color: var(--correct); }
+
+.quiz-explain {
+  margin-top: 0.55rem;
+  padding-left: 0.7rem;
+  border-left: 2px solid var(--rule);
+}
+
+.quiz-explain p { margin: 0; }
+.quiz-feedback.bad { color: var(--wrong); }
+
+.quiz-feedback code { font-size: 0.9em; }
+
+/* --- Variant grid ------------------------------------------------------- */
+
+.vgrid-card {
+  margin: 1.5rem 0 2rem;
+  padding: 1.1rem 1.1rem 1.2rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 5px;
+  background: #fffdf8;
+}
+
+.vgrid-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.vgrid-title {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.vgrid-hint {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.vgrid-scroll {
+  overflow-x: auto;
+  padding-bottom: 0.2rem;
+}
+
+table.vgrid {
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: 0.7rem;
+  min-width: 31rem;
+}
+
+table.vgrid th {
+  padding: 0.3rem 0.25rem 0.45rem;
+  border: 0;
+  text-align: center;
+  font-size: 0.62rem;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+}
+
+table.vgrid th.field-head {
+  text-align: left;
+  padding-left: 0.4rem;
+  width: 38%;
+}
+
+table.vgrid td {
+  padding: 0;
+  border: 0;
+}
+
+table.vgrid td.field {
+  padding: 0.35rem 0.4rem;
+  vertical-align: middle;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  line-height: 1.3;
+  color: var(--ink-soft);
+  border-bottom: 1px solid var(--rule);
+}
+
+table.vgrid td.field .decl { display: block; color: var(--muted); font-family: var(--sans); font-size: 0.66rem; }
+
+.vg-cell {
+  display: block;
+  width: 100%;
+  min-width: 2.6rem;
+  height: 2.1rem;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: var(--paper);
+  cursor: pointer;
+  transition: background 100ms ease, border-color 100ms ease;
+}
+
+.vg-cell:hover { border-color: var(--accent); }
+
+.vg-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.vg-cell[aria-pressed="true"] {
+  background: var(--ink-soft);
+  border-color: var(--ink-soft);
+}
+
+.vg-cell[aria-pressed="true"]::after {
+  content: "✓";
+  color: var(--paper);
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.vg-cell.is-correct { box-shadow: inset 0 0 0 2px var(--correct); }
+.vg-cell.is-wrong { box-shadow: inset 0 0 0 2px var(--wrong); background: var(--wrong-bg); }
+.vg-cell.is-missed { box-shadow: inset 0 0 0 2px var(--correct); background: var(--correct-bg); }
+.vg-cell.is-missed::after { content: "·"; color: var(--correct); }
+
+.vgrid-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--ink-soft);
+  border-radius: 3px;
+  background: var(--ink-soft);
+  color: var(--paper);
+  padding: 0.42rem 0.85rem;
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+}
+
+.btn:hover { background: var(--ink); border-color: var(--ink); }
+
+.btn.ghost {
+  background: transparent;
+  color: var(--ink-soft);
+  border-color: var(--rule-strong);
+}
+
+.btn.ghost:hover { border-color: var(--ink-soft); background: var(--paper-2); }
+
+.vgrid-result {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.vgrid-result.good { color: var(--correct); }
+.vgrid-result.bad { color: var(--wrong); }
+
+.vgrid-legend {
+  margin: 0.8rem 0 0;
+  font-family: var(--sans);
+  font-size: 0.66rem;
+  color: var(--muted);
+}
+
+/* --- Exercise / footer -------------------------------------------------- */
+
+.exercise {
+  margin: 2rem 0;
+  padding: 1.2rem 1.3rem;
+  background: var(--paper-2);
+  border: 1px solid var(--rule-strong);
+  border-radius: 5px;
+}
+
+.exercise h3 { margin-top: 0; }
+
+.primary-source {
+  margin: 2.6rem 0 1.5rem;
+  padding-top: 1rem;
+  border-top: 2px solid var(--ink);
+  font-size: 0.9rem;
+}
+
+.primary-source .label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-family: var(--sans);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.lesson-footer {
+  max-width: var(--measure);
+  margin-top: 3rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--rule);
+}
+
+.lesson-footer .ask {
+  padding: 0.9rem 1.1rem;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 4px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.lesson-footer .ask a { color: #f4c9b9; }
+.lesson-footer .ask code {
+  background: #3b362e;
+  color: #f4e9d8;
+  border: 1px solid #554d41;
+}
+
+.lesson-footer .next {
+  margin-top: 1.2rem;
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* --- Lesson nav --------------------------------------------------------- */
+
+.lesson-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-top: 1.4rem;
+}
+
+.lesson-nav a {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0.75rem 0.95rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  text-decoration: none;
+  line-height: 1.35;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.lesson-nav a:hover {
+  border-color: var(--accent);
+  background: #fffaf3;
+}
+
+.lesson-nav .dir {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-family: var(--sans);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.lesson-nav a:hover .dir { color: var(--accent); }
+
+.lesson-nav .title {
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.lesson-nav .desc {
+  display: block;
+  margin-top: 0.2rem;
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.lesson-nav .nav-next { text-align: right; }
+
+/* --- Print -------------------------------------------------------------- */
+
+@media print {
+  :root { --paper: #fff; }
+  html { font-size: 11pt; }
+  .page { padding: 0; max-width: none; }
+  .lesson-body, .masthead, .lesson-footer { max-width: none; }
+  .sidenote { float: none; width: auto; margin: 0.5rem 0 1rem; border-left: 1px solid #ccc; padding-left: 0.6rem; }
+  .quiz-option .letter { color: inherit; }
+  .btn, .vgrid-actions { display: none; }
+  .quiz, .vgrid-card, .exercise, .callout { break-inside: avoid; }
+  a { color: inherit; text-decoration: none; }
+  .lesson-footer .ask { background: none; color: inherit; border: 1px solid #999; }
+  .lesson-footer .ask a { color: inherit; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+
+</style>
+</head>
+  <div class="page">
+    <header class="masthead">
+      <p class="eyebrow">Effect SQL · Lesson 06</p>
+      <h1>The query builder</h1>
+      <p class="subtitle">The model is the field registry: names and values are checked at the call site, and the builder is tested by the same harness it grew from.</p>
+      <div class="meta">
+        <span><strong>Time</strong> 8–10 min</span>
+        <span><strong>Prereq</strong> Lessons 02–04</span>
+        <span><strong>Effect</strong> 4.1.7</span>
+        <span><strong>Win</strong> 2 compile proofs, 2 properties</span>
+      </div>
+    </header>
+
+    <main class="lesson-body">
+      <p class="lede">In TypeORM the query builder takes strings. Here the model is the registry, and a typo is a compile error.</p>
+
+      <h2>What the TypeORM builder gives you</h2>
+
+      <div class="code-card">
+        <div class="code-head"><span>app.ts</span><span>the names are strings</span></div>
+        <pre><code>manager.createQueryBuilder(Task, <span class="s">"task"</span>)
+  .where(<span class="s">"task.title = :title"</span>, { title })
+  .orderBy(<span class="s">"task.createdAt"</span>, <span class="s">"DESC"</span>)
+  .take(2)</code></pre>
+      </div>
+
+      <p>The shape is good: an options object, composable operators, values bound as parameters. The field names are strings. Rename <code>title</code> on the entity and this still compiles — the query dies at runtime.</p>
+
+      <h2>The model is the registry</h2>
+
+      <pre><code><span class="k">const</span> q = builder(sql, Group, <span class="s">"groups"</span>)
+
+q.eq(<span class="s">"memberCount"</span>, 5)   <span class="c">// checked: key and value</span>
+q.eq(<span class="s">"nmae"</span>, 5)          <span class="c">// compile error — no such field</span>
+q.eq(<span class="s">"memberCount"</span>, <span class="s">"5"</span>)  <span class="c">// compile error — not a number</span></code></pre>
+
+      <p>The builder is one object per client, model, and table. Each method is generic in the field name <code>K</code>, checked against <code>keyof S["Type"]</code> — the model's decoded keys. The value is <code>S["Type"][K]</code> — that field's decoded type. At the call site the concrete model substitutes its literal keys, so <code>"nmae"</code> and <code>"5"</code> never compile. The runner carries both rejections under <code>@ts-expect-error</code>: if the checks ever stop firing, <code>pnpm check</code> fails the build.</p>
+
+      <h2>Values cross the boundary</h2>
+
+      <p>A condition value is decoded — the type you hold. The database wants the stored form. The builder encodes through the field's own schema before binding: <code>Schema.encodeSync(model.fields[field])(value)</code>. The lesson 02 boundary, per column. A branded id or a refined field rejects the value in TypeScript, not in the database.</p>
+      <p>The constraint states the price. The builder demands fields it can encode without encoding services; every concrete <code>Model.Class</code> field qualifies. A field that demands services is out of contract, and the type says so at the door.</p>
+
+      <h2>Conditions are values; decode is one line</h2>
+
+      <p>Conditions are plain fragments — lesson 03's composition with checked leaves. <code>sql.and</code> chains them. <code>sql.in(field, values)</code> escapes the identifier and handles the empty list by design. <code>find</code> compiles the options into one statement and hands it to <code>SqlSchema.findAll</code> with <code>Result: model</code>. The model decodes the rows; no second schema exists to drift.</p>
+
+      <h2>The builder under its own harness</h2>
+
+      <p>Lesson 04's move turns on the builder. Two properties over generated states — a few rows with random names and counts, one fresh database per run:</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Property</th><th>Oracle</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>P7</td><td><code>find(eq)</code> returns exactly the rows whose field equals the value</td></tr>
+            <tr><td>P8</td><td><code>find(gt)</code> returns exactly the rows whose field exceeds it</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>The oracle is plain filter over the inserted rows. Never a second query — a second query can share the builder's bug.</p>
+      <p>Building them surfaced two facts the prose would have missed. <code>memberCount</code> is a select-only field: it does not exist in the insert encoding, so a generated draft cannot set it — the table default fills it. And generated ids shrink to <code>""</code> and <code>"-1"</code> and collide on the primary key, so each insert takes a fresh id. The draft's id is setup, not something under test.</p>
+
+      <h2>Check yourself</h2>
+
+      <div class="quiz" data-quiz>
+        <div class="quiz-head">
+          <span>Quick check</span>
+          <span class="quiz-progress" data-progress></span>
+        </div>
+
+        <div class="quiz-question" data-correct="c">
+          <p class="quiz-prompt">Which line compiles?</p>
+          <div class="quiz-options">
+            <button class="quiz-option" data-option="a"><span class="letter">A</span><span><code>q.eq("nmae", 5)</code></span></button>
+            <button class="quiz-option" data-option="b"><span class="letter">B</span><span><code>q.eq("memberCount", "five")</code></span></button>
+            <button class="quiz-option" data-option="c"><span class="letter">C</span><span><code>q.eq("name", "admins")</code></span></button>
+            <button class="quiz-option" data-option="d"><span class="letter">D</span><span><code>q.eq("Name", "admins")</code></span></button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+          <div class="quiz-explain" hidden><p class="small">Keys are checked against the model's decoded keys, values against the field's decoded type. "Name" is not a key — the model's keys are case-exact.</p></div>
+        </div>
+
+        <div class="quiz-question" data-correct="b">
+          <p class="quiz-prompt">You raw-insert a generated draft. What does <code>memberCount</code> hold?</p>
+          <div class="quiz-options">
+            <button class="quiz-option" data-option="a"><span class="letter">A</span><span>the draft's generated count</span></button>
+            <button class="quiz-option" data-option="b"><span class="letter">B</span><span>0 — select-only fields are absent from the insert encoding; the table default fills them</span></button>
+            <button class="quiz-option" data-option="c"><span class="letter">C</span><span>NULL — the column is nullable</span></button>
+            <button class="quiz-option" data-option="d"><span class="letter">D</span><span>the insert fails outright</span></button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+          <div class="quiz-explain" hidden><p class="small">The insert variant encodes only what inserts carry. A select-only field is not in it — the schema and the table must agree on the default.</p></div>
+        </div>
+
+        <div class="quiz-question" data-correct="a">
+          <p class="quiz-prompt">Two generated drafts carry the id <code>""</code>. The insert died on UNIQUE. The fix?</p>
+          <div class="quiz-options">
+            <button class="quiz-option" data-option="a"><span class="letter">A</span><span>a fresh id per insert — the draft's id is setup, not under test</span></button>
+            <button class="quiz-option" data-option="b"><span class="letter">B</span><span>drop the primary key</span></button>
+            <button class="quiz-option" data-option="c"><span class="letter">C</span><span>regenerate until the ids differ</span></button>
+            <button class="quiz-option" data-option="d"><span class="letter">D</span><span>deduplicate the drafts first</span></button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+          <div class="quiz-explain" hidden><p class="small">The generator shrinks ids to degenerate values. Fixing the setup — a fresh id — keeps the failure on the property, where it belongs.</p></div>
+        </div>
+
+        <div class="quiz-question" data-correct="d">
+          <p class="quiz-prompt">What is the oracle for P7?</p>
+          <div class="quiz-options">
+            <button class="quiz-option" data-option="a"><span class="letter">A</span><span>a second, hand-written SQL query</span></button>
+            <button class="quiz-option" data-option="b"><span class="letter">B</span><span>the query builder itself, run twice</span></button>
+            <button class="quiz-option" data-option="c"><span class="letter">C</span><span>the model's insert variant</span></button>
+            <button class="quiz-option" data-option="d"><span class="letter">D</span><span>plain filter over the inserted rows</span></button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+          <div class="quiz-explain" hidden><p class="small">A second query can share the builder's bug. The oracle is the part that cannot: filter over what was inserted.</p></div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <h3>Do it now</h3>
+        <ol>
+          <li>Run <code>cd playground &amp;&amp; pnpm 0006</code>. Read the report: two properties, 30 runs.</li>
+          <li>Add <code>lt</code> to <code>queryBuilder.ts</code> — copy <code>gt</code>, change the operator. Add a compile-proof line under <code>@ts-expect-error</code> in the runner. <code>pnpm check</code> must stay clean.</li>
+          <li>In <code>test/query-builder.test.ts</code>, change the oracle's <code>===</code> to <code>&gt;=</code>. Run <code>pnpm test</code> and name the test that flinches. Restore.</li>
+        </ol>
+      </div>
+
+      <div class="primary-source">
+        <span class="label">Primary source</span>
+        <p>
+          Read <a href="../repos/effect/packages/effect/src/sql/Statement.ts">Statement.ts</a> — the constructor's identifier overload and <code>in</code>/<code>and</code> helpers — then <a href="../repos/effect/packages/effect/src/sql/SqlSchema.ts">SqlSchema.ts</a> <code>findAll</code> (:35) and <a href="../repos/effect/packages/effect/src/Schema.ts">Schema.ts</a> <code>encodeSync</code> (:2318). Ours: <a href="../playground/queryBuilder.ts">queryBuilder.ts</a>, the runner <a href="../playground/0006-query-builder.ts">0006-query-builder.ts</a>, and the suite in <a href="../playground/test/query-builder.test.ts">test/</a>.
+        </p>
+      </div>
+
+      <div class="lesson-footer">
+        <p class="ask">
+          <strong>Ask your teacher.</strong> Ask me for the next operator — <code>like</code>, <code>contains</code>, a join — and what it costs.
+        </p>
+        <nav class="lesson-nav">
+          <a class="nav-prev" href="0005-the-report-is-the-contract.html"><span class="dir">Previous</span><span class="title">The report is the contract</span></a>
+        </nav>
+        <p class="next">
+          Next: your project. Point <code>spec.ts</code> and <code>queryBuilder.ts</code> at your real tables; the harness comes with them.
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <script>
+/* Reusable quiz widget.
+ *
+ * Markup:
+ *   <div class="quiz" data-quiz>
+ *     <div class="quiz-head">
+ *       <span>Check yourself</span>
+ *       <span class="quiz-progress" data-progress></span>
+ *     </div>
+ *     <div class="quiz-question" data-correct="c">
+ *       <p class="quiz-prompt">...</p>
+ *       <div class="quiz-options">
+ *         <button class="quiz-option" data-option="a"><span class="letter">A</span><span>...</span></button>
+ *         ...
+ *       </div>
+ *       <p class="quiz-feedback" aria-live="polite"></p>
+ *       <div class="quiz-explain" hidden>Why ...</div>
+ *     </div>
+ *   </div>
+ *
+ * Wrong answers can be retried; correct answers lock the question and reveal
+ * the explanation.
+ */
+(function () {
+  "use strict"
+
+  function initQuiz(quiz) {
+    const questions = Array.from(quiz.querySelectorAll(".quiz-question"))
+    const progress = quiz.querySelector("[data-progress]")
+    const total = questions.length
+    let solved = 0
+
+    function updateProgress() {
+      if (progress) progress.textContent = solved + " of " + total + " correct"
+    }
+
+    questions.forEach(function (question) {
+      const correct = question.getAttribute("data-correct")
+      const feedback = question.querySelector(".quiz-feedback")
+      const explain = question.querySelector(".quiz-explain")
+      const options = Array.from(question.querySelectorAll(".quiz-option"))
+      let done = false
+
+      options.forEach(function (option) {
+        option.addEventListener("click", function () {
+          if (done) return
+
+          const choice = option.getAttribute("data-option")
+          if (choice === correct) {
+            done = true
+            option.classList.add("is-correct")
+            option.setAttribute("aria-pressed", "true")
+            options.forEach(function (other) {
+              other.disabled = true
+              if (other !== option) other.setAttribute("aria-disabled", "true")
+            })
+            if (feedback) {
+              feedback.textContent = "Correct."
+              feedback.className = "quiz-feedback good"
+            }
+            if (explain) explain.hidden = false
+            solved += 1
+            updateProgress()
+          } else {
+            option.classList.add("is-wrong")
+            option.disabled = true
+            if (feedback) {
+              feedback.textContent = "Not quite. Try another option."
+              feedback.className = "quiz-feedback bad"
+            }
+          }
+        })
+      })
+    })
+
+    updateProgress()
+  }
+
+  function boot() {
+    document.querySelectorAll("[data-quiz]").forEach(initQuiz)
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot)
+  } else {
+    boot()
+  }
+})()
+
+</script>
+</body>
+</html>
