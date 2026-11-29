@@ -1,0 +1,996 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lesson 02 — The repository is not magic</title>
+  <style>
+/* ==========================================================================
+   Effect SQL course — shared stylesheet
+   Tufte-ish: warm paper, one measure, margin notes, print-first.
+   ========================================================================== */
+
+:root {
+  --paper: #fcfaf5;
+  --paper-2: #f5efe3;
+  --paper-3: #efe7d7;
+  --ink: #24211c;
+  --ink-soft: #4a453c;
+  --muted: #746c5e;
+  --rule: #ddd3c1;
+  --rule-strong: #c7bba4;
+  --accent: #8a3b2a;
+  --accent-soft: #f3e4de;
+  --green: #2f5d50;
+  --green-soft: #e4efe9;
+  --correct: #2c6b4b;
+  --correct-bg: #e6f1e9;
+  --wrong: #a33a2a;
+  --wrong-bg: #f6e5e0;
+  --code-bg: #f2ecdf;
+  --code-ink: #33302a;
+  --measure: 44rem;
+  --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --serif: "Charter", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 19px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  font-family: var(--serif);
+  line-height: 1.62;
+}
+
+::selection { background: var(--accent-soft); }
+
+/* --- Layout ------------------------------------------------------------- */
+
+.page {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 3.5rem 2rem 6rem;
+}
+
+.lesson-body {
+  max-width: var(--measure);
+}
+
+.masthead {
+  max-width: var(--measure);
+  margin-bottom: 3.5rem;
+}
+
+.masthead .eyebrow {
+  margin: 0 0 0.9rem;
+}
+
+.masthead h1 {
+  margin: 0;
+  font-size: clamp(2.35rem, 6vw, 3.6rem);
+  line-height: 1.02;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.masthead .subtitle {
+  margin: 1.1rem 0 0;
+  font-size: 1.18rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  max-width: 38rem;
+}
+
+.masthead .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  margin-top: 1.6rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.masthead .meta strong {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+/* --- Typography --------------------------------------------------------- */
+
+.eyebrow {
+  font-family: var(--sans);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+h2 {
+  margin: 3.2rem 0 0.8rem;
+  font-size: 1.55rem;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  margin: 2.1rem 0 0.5rem;
+  font-size: 1.08rem;
+  line-height: 1.3;
+  font-weight: 650;
+}
+
+p { margin: 0 0 1rem; }
+
+.lede {
+  font-size: 1.1rem;
+  color: var(--ink-soft);
+}
+
+a {
+  color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+a:hover { color: var(--ink); }
+
+strong { font-weight: 650; }
+
+em { font-style: italic; }
+
+ul, ol { margin: 0 0 1rem; padding-left: 1.35rem; }
+li { margin-bottom: 0.35rem; }
+li::marker { color: var(--accent); }
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: 2.6rem 0;
+}
+
+.small {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* --- Sidenotes ---------------------------------------------------------- */
+
+.sidenote {
+  float: right;
+  clear: right;
+  width: 14.5rem;
+  margin: 0.3rem -18.5rem 1.2rem 0;
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  line-height: 1.48;
+  color: var(--muted);
+  border-top: 1px solid var(--rule-strong);
+  padding-top: 0.5rem;
+}
+
+.sidenote strong { color: var(--ink-soft); }
+
+@media (max-width: 1180px) {
+  .sidenote {
+    float: none;
+    width: auto;
+    max-width: var(--measure);
+    margin: 1rem 0 1.4rem;
+    padding: 0.7rem 0 0 0.9rem;
+    border-top: 0;
+    border-left: 2px solid var(--rule-strong);
+  }
+}
+
+/* --- Code --------------------------------------------------------------- */
+
+code {
+  font-family: var(--mono);
+  font-size: 0.84em;
+  background: var(--code-bg);
+  border-radius: 3px;
+  padding: 0.08em 0.28em;
+}
+
+pre {
+  margin: 1.2rem 0 1.5rem;
+  padding: 1rem 1.15rem;
+  overflow-x: auto;
+  background: var(--code-bg);
+  border-left: 3px solid var(--rule-strong);
+  border-radius: 0 4px 4px 0;
+  font-family: var(--mono);
+  font-size: 0.79rem;
+  line-height: 1.55;
+  color: var(--code-ink);
+  tab-size: 2;
+}
+
+pre code {
+  background: none;
+  padding: 0;
+  font-size: 1em;
+}
+
+pre .c { color: #8a7f6c; font-style: italic; }
+pre .k { color: var(--accent); }
+pre .s { color: var(--green); }
+pre .m { color: #6c5a2e; }
+
+.code-card {
+  margin: 1.4rem 0 1.6rem;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--paper-2);
+}
+
+.code-card .code-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.5rem 0.9rem;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--sans);
+  font-size: 0.67rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.code-card pre {
+  margin: 0;
+  border-left: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* --- Tables ------------------------------------------------------------- */
+
+.table-wrap {
+  margin: 1.3rem 0 1.7rem;
+  overflow-x: auto;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--sans);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+th {
+  text-align: left;
+  vertical-align: bottom;
+  padding: 0.65rem 0.6rem;
+  border-bottom: 1px solid var(--rule-strong);
+  font-weight: 650;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+td {
+  padding: 0.55rem 0.6rem;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+
+tr:last-child td { border-bottom: 0; }
+
+td.yes { color: var(--correct); font-weight: 700; }
+td.no { color: var(--rule-strong); }
+.nowrap { white-space: nowrap; }
+td.auto { color: var(--green); font-style: italic; white-space: nowrap; }
+
+.table-caption {
+  margin: -1.1rem 0 1.6rem;
+  font-family: var(--sans);
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+/* --- Callouts ----------------------------------------------------------- */
+
+.callout {
+  position: relative;
+  margin: 1.8rem 0;
+  padding: 0.9rem 1.1rem 0.9rem 1.25rem;
+  background: var(--paper-2);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 4px 4px 0;
+  font-size: 0.93rem;
+  line-height: 1.55;
+}
+
+.callout > .label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-family: var(--sans);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.callout p:last-child { margin-bottom: 0; }
+
+.callout.green { border-left-color: var(--green); background: var(--green-soft); }
+.callout.green > .label { color: var(--green); }
+
+/* --- Tags --------------------------------------------------------------- */
+
+.tag {
+  display: inline-block;
+  padding: 0.08em 0.4em;
+  border: 1px solid var(--rule-strong);
+  border-radius: 3px;
+  background: var(--paper);
+  font-family: var(--mono);
+  font-size: 0.74em;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.tag.db { border-color: #cdb9a6; background: #f7ede2; }
+.tag.json { border-color: #b9c9c0; background: #eaf1ec; }
+
+/* --- Quiz --------------------------------------------------------------- */
+
+.quiz {
+  margin: 2rem 0;
+  padding: 1.3rem 1.35rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 5px;
+  background: #fffdf8;
+}
+
+.quiz-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 0.7rem;
+  font-family: var(--sans);
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.quiz-progress { color: var(--muted); letter-spacing: 0.04em; }
+
+.quiz-question + .quiz-question {
+  margin-top: 1.6rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--rule);
+}
+
+.quiz-prompt {
+  margin: 0 0 0.8rem;
+  font-size: 0.98rem;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+.quiz-options {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.quiz-option {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease, transform 120ms ease;
+}
+
+.quiz-option:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: #fffaf3;
+}
+
+.quiz-option:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.quiz-option .letter {
+  flex: 0 0 1.1rem;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.quiz-option.is-correct {
+  border-color: var(--correct);
+  background: var(--correct-bg);
+}
+
+.quiz-option.is-correct .letter { color: var(--correct); }
+
+.quiz-option.is-wrong {
+  border-color: var(--wrong);
+  background: var(--wrong-bg);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--wrong);
+}
+
+.quiz-option:disabled { cursor: default; }
+
+.quiz-feedback {
+  min-height: 1.4em;
+  margin: 0.55rem 0 0;
+  font-family: var(--sans);
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.quiz-feedback.good { color: var(--correct); }
+
+.quiz-explain {
+  margin-top: 0.55rem;
+  padding-left: 0.7rem;
+  border-left: 2px solid var(--rule);
+}
+
+.quiz-explain p { margin: 0; }
+.quiz-feedback.bad { color: var(--wrong); }
+
+.quiz-feedback code { font-size: 0.9em; }
+
+/* --- Variant grid ------------------------------------------------------- */
+
+.vgrid-card {
+  margin: 1.5rem 0 2rem;
+  padding: 1.1rem 1.1rem 1.2rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 5px;
+  background: #fffdf8;
+}
+
+.vgrid-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.vgrid-title {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.vgrid-hint {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.vgrid-scroll {
+  overflow-x: auto;
+  padding-bottom: 0.2rem;
+}
+
+table.vgrid {
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: 0.7rem;
+  min-width: 31rem;
+}
+
+table.vgrid th {
+  padding: 0.3rem 0.25rem 0.45rem;
+  border: 0;
+  text-align: center;
+  font-size: 0.62rem;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+}
+
+table.vgrid th.field-head {
+  text-align: left;
+  padding-left: 0.4rem;
+  width: 38%;
+}
+
+table.vgrid td {
+  padding: 0;
+  border: 0;
+}
+
+table.vgrid td.field {
+  padding: 0.35rem 0.4rem;
+  vertical-align: middle;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  line-height: 1.3;
+  color: var(--ink-soft);
+  border-bottom: 1px solid var(--rule);
+}
+
+table.vgrid td.field .decl { display: block; color: var(--muted); font-family: var(--sans); font-size: 0.66rem; }
+
+.vg-cell {
+  display: block;
+  width: 100%;
+  min-width: 2.6rem;
+  height: 2.1rem;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: var(--paper);
+  cursor: pointer;
+  transition: background 100ms ease, border-color 100ms ease;
+}
+
+.vg-cell:hover { border-color: var(--accent); }
+
+.vg-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.vg-cell[aria-pressed="true"] {
+  background: var(--ink-soft);
+  border-color: var(--ink-soft);
+}
+
+.vg-cell[aria-pressed="true"]::after {
+  content: "✓";
+  color: var(--paper);
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.vg-cell.is-correct { box-shadow: inset 0 0 0 2px var(--correct); }
+.vg-cell.is-wrong { box-shadow: inset 0 0 0 2px var(--wrong); background: var(--wrong-bg); }
+.vg-cell.is-missed { box-shadow: inset 0 0 0 2px var(--correct); background: var(--correct-bg); }
+.vg-cell.is-missed::after { content: "·"; color: var(--correct); }
+
+.vgrid-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--ink-soft);
+  border-radius: 3px;
+  background: var(--ink-soft);
+  color: var(--paper);
+  padding: 0.42rem 0.85rem;
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+}
+
+.btn:hover { background: var(--ink); border-color: var(--ink); }
+
+.btn.ghost {
+  background: transparent;
+  color: var(--ink-soft);
+  border-color: var(--rule-strong);
+}
+
+.btn.ghost:hover { border-color: var(--ink-soft); background: var(--paper-2); }
+
+.vgrid-result {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.vgrid-result.good { color: var(--correct); }
+.vgrid-result.bad { color: var(--wrong); }
+
+.vgrid-legend {
+  margin: 0.8rem 0 0;
+  font-family: var(--sans);
+  font-size: 0.66rem;
+  color: var(--muted);
+}
+
+/* --- Exercise / footer -------------------------------------------------- */
+
+.exercise {
+  margin: 2rem 0;
+  padding: 1.2rem 1.3rem;
+  background: var(--paper-2);
+  border: 1px solid var(--rule-strong);
+  border-radius: 5px;
+}
+
+.exercise h3 { margin-top: 0; }
+
+.primary-source {
+  margin: 2.6rem 0 1.5rem;
+  padding-top: 1rem;
+  border-top: 2px solid var(--ink);
+  font-size: 0.9rem;
+}
+
+.primary-source .label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-family: var(--sans);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.lesson-footer {
+  max-width: var(--measure);
+  margin-top: 3rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--rule);
+}
+
+.lesson-footer .ask {
+  padding: 0.9rem 1.1rem;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 4px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.lesson-footer .ask a { color: #f4c9b9; }
+.lesson-footer .ask code {
+  background: #3b362e;
+  color: #f4e9d8;
+  border: 1px solid #554d41;
+}
+
+.lesson-footer .next {
+  margin-top: 1.2rem;
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* --- Print -------------------------------------------------------------- */
+
+@media print {
+  :root { --paper: #fff; }
+  html { font-size: 11pt; }
+  .page { padding: 0; max-width: none; }
+  .lesson-body, .masthead, .lesson-footer { max-width: none; }
+  .sidenote { float: none; width: auto; margin: 0.5rem 0 1rem; border-left: 1px solid #ccc; padding-left: 0.6rem; }
+  .quiz-option .letter { color: inherit; }
+  .btn, .vgrid-actions { display: none; }
+  .quiz, .vgrid-card, .exercise, .callout { break-inside: avoid; }
+  a { color: inherit; text-decoration: none; }
+  .lesson-footer .ask { background: none; color: inherit; border: 1px solid #999; }
+  .lesson-footer .ask a { color: inherit; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+
+</style>
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <p class="eyebrow">Effect SQL · Lesson 02</p>
+      <h1>The repository is not magic</h1>
+      <p class="subtitle"><code>SqlModel.makeRepository</code> writes four SQL fragments from your model. Read them once. Predict them forever.</p>
+      <div class="meta">
+        <span><strong>Time</strong> 8–10 min</span>
+        <span><strong>Prereq</strong> Lesson 01</span>
+        <span><strong>Effect</strong> 4.1.7</span>
+        <span><strong>Win</strong> build one query by hand</span>
+      </div>
+    </header>
+
+    <main class="lesson-body">
+      <p class="lede">TypeORM hides the SQL. Here you can read all of it.</p>
+
+      <h2>What TypeORM does</h2>
+
+      <div class="code-card">
+        <div class="code-head"><span>tasks.service.ts</span><span>SQL hidden</span></div>
+        <pre><code><span class="k">const</span> repo = dataSource.getRepository(Task)
+
+<span class="k">await</span> repo.save({ title: <span class="s">"Write lesson"</span> })  <span class="c">// INSERT. Hidden.</span>
+<span class="k">await</span> repo.update(id, { title: <span class="s">"Done"</span> })     <span class="c">// UPDATE. Hidden.</span>
+<span class="k">await</span> repo.findOneBy({ id })                 <span class="c">// SELECT. Hidden.</span></code></pre>
+      </div>
+
+      <p>TypeORM builds the SQL inside the driver. You cannot print it. You trust it.</p>
+      <p>The update payload is a deep partial. Lesson 01 showed the risk. The same loose type reaches the driver here.</p>
+
+      <h2>The whole trick</h2>
+
+      <p>Every repository operation does three steps. One: encode the request with a variant schema. Two: run the SQL fragment. Three: decode the rows with the select schema.</p>
+
+      <pre><code>SqlSchema.findAll({
+  Request: SomeSchema,          <span class="c">// encoded before the SQL runs</span>
+  Result: Group,                <span class="c">// rows decoded into Group</span>
+  execute: (req) =&gt; sql<span class="s">`...`</span>
+})</code></pre>
+
+      <p>That is the entire idea. <code>makeRepository</code> repeats it four times.</p>
+
+      <h2>What <code>makeRepository</code> builds</h2>
+
+      <div class="code-card">
+        <div class="code-head"><span>groups.ts</span><span>four operations, one call</span></div>
+        <pre><code><span class="k">const</span> repo = <span class="k">yield*</span> SqlModel.makeRepository(Group, {
+  tableName: <span class="s">"groups"</span>,
+  spanPrefix: <span class="s">"Groups"</span>,
+  idColumn: <span class="s">"id"</span>
+})
+
+<span class="k">const</span> saved = <span class="k">yield*</span> repo.insert(draft)  <span class="c">// a decoded Group</span></code></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Operation</th><th>Request schema</th><th>SQL on SQLite</th><th>Returns</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>repo.insert(draft)</code></td><td><code>Group.insert</code></td><td><code>insert into groups … returning *</code></td><td>decoded <code>Group</code></td></tr>
+            <tr><td><code>repo.update(patch)</code></td><td><code>Group.update</code></td><td><code>update groups set … where id = … returning *</code></td><td>decoded <code>Group</code></td></tr>
+            <tr><td><code>repo.findById(id)</code></td><td>the <code>id</code> field</td><td><code>select * from groups where id = …</code></td><td>decoded <code>Group</code></td></tr>
+            <tr><td><code>repo.delete(id)</code></td><td>the <code>id</code> field</td><td><code>delete from groups where id = …</code></td><td><code>void</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>The request schema is the variant. Lesson 01 decided what each variant holds. The repository only follows that decision.</p>
+      <p>The return value is a decoded row. It is not your input object. <code>memberCount</code> comes back, filled by the database.</p>
+
+      <div class="callout">
+        <span class="label">Why <code>["id"]</code> in <code>sql.update</code>?</span>
+        <p>It is an omit list. <code>id</code> rides in <code>Group.update</code> for the <code>WHERE</code> line. <code>sql.update(patch, ["id"])</code> keeps it out of <code>SET</code>. That was the Lesson 01 promise.</p>
+      </div>
+
+      <h2>Build one by hand</h2>
+
+      <p>The repository stops at four operations. Anything else is yours. Use the same three steps:</p>
+
+      <pre><code><span class="k">const</span> findByName = SqlSchema.findAll({
+  Request: Schema.String,
+  Result: Group,
+  execute: (name) =&gt; sql<span class="s">`select * from groups where name = ${name}`</span>
+})
+
+<span class="k">const</span> rows = <span class="k">yield*</span> findByName(<span class="s">"Platform"</span>)</code></pre>
+
+      <p>Rows decode into <code>Group</code>. Dates come back as <code>DateTime</code>. The select variant did that, not the driver.</p>
+
+      <h2>Print the SQL</h2>
+
+      <p>A fragment compiles to text and parameters. Print it when a query surprises you:</p>
+
+      <pre><code><span class="k">const</span> [text, params] = sql<span class="s">`select * from groups where name = ${name}`</span>.compile()
+
+<span class="c">// text:   select * from groups where name = ?</span>
+<span class="c">// params: [name]</span></code></pre>
+
+      <h2>Check yourself</h2>
+
+      <div class="quiz" data-quiz>
+        <div class="quiz-head">
+          <span>Quick check</span>
+          <span class="quiz-progress" data-progress></span>
+        </div>
+
+        <div class="quiz-question" data-correct="a">
+          <p class="quiz-prompt">In <code>sql.update(patch, ["id"])</code>, what does <code>["id"]</code> do?</p>
+          <div class="quiz-options">
+            <button class="quiz-option" data-option="a"><span class="letter">A</span><span>keeps <code>id</code> out of <code>SET</code></span></button>
+            <button class="quiz-option" data-option="b"><span class="letter">B</span><span>adds <code>id</code> to <code>SET</code></span></button>
+            <button class="quiz-option" data-option="c"><span class="letter">C</span><span>names the table</span></button>
+            <button class="quiz-option" data-option="d"><span class="letter">D</span><span>escapes the id value</span></button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+          <div class="quiz-explain" hidden><p class="small">The argument is an omit list. <code>id</code> belongs in <code>WHERE</code>, not <code>SET</code>.</p></div>
+        </div>
+
+        <div class="quiz-question" data-correct="c">
+          <p class="quiz-prompt">What does <code>repo.insert(draft)</code> hand back?</p>
+          <div class="quiz-options">
+            <button class="quiz-option" data-option="a"><span class="letter">A</span><span>your input object</span></button>
+            <button class="quiz-option" data-option="b"><span class="letter">B</span><span>the raw SQL text</span></button>
+            <button class="quiz-option" data-option="c"><span class="letter">C</span><span>the decoded row, as <code>Group</code></span></button>
+            <button class="quiz-option" data-option="d"><span class="letter">D</span><span>nothing</span></button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+          <div class="quiz-explain" hidden><p class="small"><code>Result: Model</code>. The row decodes with the select variant. Database defaults come back.</p></div>
+        </div>
+
+        <div class="quiz-question" data-correct="b">
+          <p class="quiz-prompt">What are the three steps of every <code>SqlSchema</code> query?</p>
+          <div class="quiz-options">
+            <button class="quiz-option" data-option="a"><span class="letter">A</span><span>parse, migrate, log</span></button>
+            <button class="quiz-option" data-option="b"><span class="letter">B</span><span>encode the request, run the fragment, decode the rows</span></button>
+            <button class="quiz-option" data-option="c"><span class="letter">C</span><span>open, query, close</span></button>
+            <button class="quiz-option" data-option="d"><span class="letter">D</span><span>select, insert, update</span></button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+          <div class="quiz-explain" hidden><p class="small">Encode with <code>Request</code>. Execute. Decode with <code>Result</code>. Nothing else happens.</p></div>
+        </div>
+
+        <div class="quiz-question" data-correct="d">
+          <p class="quiz-prompt"><code>repo.findById(missing)</code> does what?</p>
+          <div class="quiz-options">
+            <button class="quiz-option" data-option="a"><span class="letter">A</span><span>returns <code>null</code></span></button>
+            <button class="quiz-option" data-option="b"><span class="letter">B</span><span>returns <code>undefined</code></span></button>
+            <button class="quiz-option" data-option="c"><span class="letter">C</span><span>retries once</span></button>
+            <button class="quiz-option" data-option="d"><span class="letter">D</span><span>fails with <code>NoSuchElementError</code></span></button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+          <div class="quiz-explain" hidden><p class="small">TypeORM returns <code>null</code>. Here an empty result set is a typed error. Catch it with <code>Effect.catchTag</code>.</p></div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <h3>Do it now</h3>
+        <ol>
+          <li>Run <code>cd playground &amp;&amp; pnpm 0002</code>.</li>
+          <li>Find <code>memberCount</code> in the printed row. Your model never sent it.</li>
+          <li>Change the hand-rolled query to <code>where name = 'Missing'</code>. Predict the result. Run again.</li>
+        </ol>
+      </div>
+
+      <div class="primary-source">
+        <span class="label">Primary source</span>
+        <p>
+          Read <a href="../repos/effect/packages/effect/src/sql/SqlModel.ts">SqlModel.ts</a>. <code>makeRepository</code> is four <code>SqlSchema</code> calls. Then read <a href="../repos/effect/packages/effect/src/sql/SqlSchema.ts">SqlSchema.ts</a>. <code>findAll</code> is five lines.
+        </p>
+      </div>
+
+      <div class="lesson-footer">
+        <p class="ask">
+          <strong>Ask your teacher.</strong> Ask me to rebuild any of the four operations line by line.
+        </p>
+        <p class="next">
+          Next: <em>Fragments compose</em>. Combine <code>sql.and</code>, <code>sql.in</code>, and <code>onDialectOrElse</code> into your own queries.
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <script>
+/* Reusable quiz widget.
+ *
+ * Markup:
+ *   <div class="quiz" data-quiz>
+ *     <div class="quiz-head">
+ *       <span>Check yourself</span>
+ *       <span class="quiz-progress" data-progress></span>
+ *     </div>
+ *     <div class="quiz-question" data-correct="c">
+ *       <p class="quiz-prompt">...</p>
+ *       <div class="quiz-options">
+ *         <button class="quiz-option" data-option="a"><span class="letter">A</span><span>...</span></button>
+ *         ...
+ *       </div>
+ *       <p class="quiz-feedback" aria-live="polite"></p>
+ *       <div class="quiz-explain" hidden>Why ...</div>
+ *     </div>
+ *   </div>
+ *
+ * Wrong answers can be retried; correct answers lock the question and reveal
+ * the explanation.
+ */
+(function () {
+  "use strict"
+
+  function initQuiz(quiz) {
+    const questions = Array.from(quiz.querySelectorAll(".quiz-question"))
+    const progress = quiz.querySelector("[data-progress]")
+    const total = questions.length
+    let solved = 0
+
+    function updateProgress() {
+      if (progress) progress.textContent = solved + " of " + total + " correct"
+    }
+
+    questions.forEach(function (question) {
+      const correct = question.getAttribute("data-correct")
+      const feedback = question.querySelector(".quiz-feedback")
+      const explain = question.querySelector(".quiz-explain")
+      const options = Array.from(question.querySelectorAll(".quiz-option"))
+      let done = false
+
+      options.forEach(function (option) {
+        option.addEventListener("click", function () {
+          if (done) return
+
+          const choice = option.getAttribute("data-option")
+          if (choice === correct) {
+            done = true
+            option.classList.add("is-correct")
+            option.setAttribute("aria-pressed", "true")
+            options.forEach(function (other) {
+              other.disabled = true
+              if (other !== option) other.setAttribute("aria-disabled", "true")
+            })
+            if (feedback) {
+              feedback.textContent = "Correct."
+              feedback.className = "quiz-feedback good"
+            }
+            if (explain) explain.hidden = false
+            solved += 1
+            updateProgress()
+          } else {
+            option.classList.add("is-wrong")
+            option.disabled = true
+            if (feedback) {
+              feedback.textContent = "Not quite. Try another option."
+              feedback.className = "quiz-feedback bad"
+            }
+          }
+        })
+      })
+    })
+
+    updateProgress()
+  }
+
+  function boot() {
+    document.querySelectorAll("[data-quiz]").forEach(initQuiz)
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot)
+  } else {
+    boot()
+  }
+})()
+
+</script>
+</body>
+</html>
