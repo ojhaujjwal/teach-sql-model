@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lesson 05 — The schema is the fixture</title>
+  <title>Lesson 05 — The report is the contract</title>
   <style>
 /* ==========================================================================
    Effect SQL course — shared stylesheet
@@ -772,84 +772,97 @@ table.vgrid td.field .decl { display: block; color: var(--muted); font-family: v
 
 </style>
 </head>
-<body>
   <div class="page">
     <header class="masthead">
       <p class="eyebrow">Effect SQL · Lesson 05</p>
-      <h1>The schema is the fixture</h1>
-      <p class="subtitle">Effect ships a property runner. Your model derives the generators. One harness tests any repository against a real database.</p>
+      <h1>The report is the contract</h1>
+      <p class="subtitle">A property that only says pass or fail tells you nothing. Each check ends in a verdict, and the report is the failure message.</p>
       <div class="meta">
-        <span><strong>Time</strong> 8–10 min</span>
-        <span><strong>Prereq</strong> Lessons 02, 04</span>
+        <span><strong>Time</strong> 6–8 min</span>
+        <span><strong>Prereq</strong> Lessons 02, 05</span>
         <span><strong>Effect</strong> 4.1.7</span>
-        <span><strong>Win</strong> 4 properties, 40 databases</span>
+        <span><strong>Win</strong> 4 verdicts, 1 report</span>
       </div>
     </header>
 
     <main class="lesson-body">
-      <p class="lede">In TypeORM you write fixtures. Here the schema is the fixture.</p>
+      <p class="lede">In TypeORM a failing test says <code>expected false to be true</code>. Here the report names the row that broke it, the reason, and how to run it again.</p>
 
-      <h2>What TypeORM does</h2>
+      <h2>What an assertion gives you</h2>
 
       <div class="code-card">
-        <div class="code-head"><span>task.repository.test.ts</span><span>one file per entity</span></div>
-        <pre><code>beforeEach(<span class="k">async</span> () =&gt; {
-  <span class="k">await</span> dataSource.synchronize(true)   <span class="c">// fresh tables</span>
-})
-
-it(<span class="s">"saves a task"</span>, <span class="k">async</span> () =&gt; {
-  <span class="k">await</span> repo.save({ title: <span class="s">"fixed title"</span> })
+        <div class="code-head"><span>task.repository.test.ts</span><span>the message belongs to the library</span></div>
+        <pre><code>it(<span class="s">"saves a task"</span>, <span class="k">async</span> () =&gt; {
   expect(<span class="k">await</span> repo.count()).toBe(1)
 })</code></pre>
       </div>
 
-      <p>Each entity gets its own fixture file. The values are fixed. The test sees two rows and stops looking.</p>
-      <p>Mock the repository instead and you test the mock. The SQL never runs.</p>
+      <p>Vitest answers <code>expected 2 to be 1</code>. Which row? Which save? You re-run and log. The assertion carries one bit.</p>
 
-      <h2>The schema is the fixture</h2>
+      <h2>A boolean is not a diagnosis</h2>
 
-      <p>The model already describes the data. <code>Arbitrary.schema</code> turns it into a generator. Effect 4 ships it in core. No test library needed.</p>
+      <p>Lesson 04's harness returned <code>{ ok, detail }</code>, and the runner counted: <code>5/5 properties passed</code>. The runner did the harness's job, and <code>ok: false</code> said nothing about the run, the row, or the seed — <code>detail</code> quoted the runner: <em>Property falsified after 1 run(s)</em>. Jargon, not a diagnosis.</p>
 
-      <pre><code><span class="k">const</span> arbInsert = Arbitrary.schema(Group.insert)
+      <h2>The verdict</h2>
 
-<span class="k">const</span> [draft] = <span class="k">yield*</span> Arbitrary.sampleEffect(arbInsert, { count: 1 })</code></pre>
-
-      <p>It respects the checks. 2000 samples of <code>NonEmptyString</code> held zero empty strings. A rename or a new field updates the tests with the model. The fixtures never drift.</p>
-
-      <h2>One measured caveat</h2>
-
-      <p>Schema-valid is not database-storable. The same probe produced lone surrogates and dates near year −200000. SQLite refuses or mangles them.</p>
-      <p>The harness rewrites hostile values by default. It rewrites instead of discards. Discards can starve the check budget. Pass <code>sanitize</code> or <code>refineInsert</code> to narrow further.</p>
-
-      <h2>The harness</h2>
+      <p>The harness now names each property a <strong>theorem</strong> — a claim with a name, like <em>no delete is silent</em>. Each check ends in a <strong>verdict</strong>: what happened, as one of four tags. Theorems with verdicts form the <strong>report</strong>.</p>
 
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Property</th><th>Invariant</th></tr>
+            <tr><th>Verdict</th><th>Meaning</th></tr>
           </thead>
           <tbody>
-            <tr><td>P1</td><td><code>insert</code> then <code>findById</code> returns the row, compared at the encoded boundary</td></tr>
-            <tr><td>P2</td><td><code>update</code> round-trips the patch; select-only fields stay put</td></tr>
-            <tr><td>P3</td><td><code>delete</code> then <code>findById</code> fails with <code>NoSuchElementError</code></td></tr>
-            <tr><td>P4</td><td><code>insertVoid</code> stores the draft on insert-variant fields</td></tr>
+            <tr><td class="yes">Proved</td><td>held for every run</td></tr>
+            <tr><td>Violated</td><td>a run failed — the verdict carries the shrunk input and the reason</td></tr>
+            <tr><td>Exhausted</td><td>nothing was checked: the generator discarded every candidate. Never a pass.</td></tr>
+            <tr><td>Blocked</td><td>the canary failed, so the theorems below it say nothing</td></tr>
           </tbody>
         </table>
       </div>
 
-      <pre><code><span class="k">const</span> results = <span class="k">yield*</span> testRepository({
-  Model: Group,
-  idColumn: <span class="s">"id"</span>,
-  build: (sql) =&gt; SqlModel.makeRepository(Group, { ... }),
-  migrate: (sql) =&gt; Effect.asVoid(sql<span class="s">`create table groups (...)`</span>)
-})</code></pre>
+      <p>On a violation the runner <strong>shrinks</strong>: it retries smaller inputs and keeps the smallest one that still fails. The report shows that input, not the first failure.</p>
 
-      <p>Every property run builds a fresh in-memory database in its own scope. Generated values cannot collide across runs.</p>
-      <p>The <code>build</code> callback is the seam. Point it at your own repository later. Same four properties. No new fixtures.</p>
+      <h2>Ask, do not count</h2>
+
+      <div class="code-card">
+        <div class="code-head"><span>0004-repository-pbt.ts</span><span>the runner asks</span></div>
+        <pre><code><span class="k">const</span> results = <span class="k">await</span> Effect.runPromise(testRepository(spec))
+console.log(render(results, <span class="s">"Group"</span>))
+process.exitCode = proved(results) ? <span class="m">0</span> : <span class="m">1</span></code></pre>
+      </div>
+
+      <p><code>proved</code> is a predicate the harness exports. The runner asks it. It never counts. Alchemy — a reference library vendored at <code>repos/alchemy</code> — asks its reports the same way: <code>proved(report)</code> at <code>Prove.ts:353</code>.</p>
+
+      <p>In a test, the report becomes the assertion:</p>
+
+      <div class="code-card">
+        <div class="code-head"><span>test/repository.test.ts</span><span>one line, whole report on failure</span></div>
+        <pre><code>it.effect(<span class="s">"the same suite as one verify — a failure carries the rendered report"</span>, () =&gt;
+  testRepository(spec).pipe(Effect.flatMap(verify))
+)</code></pre>
+      </div>
+
+      <p><code>verify</code> returns the theorems, or fails with the report rendered. Alchemy's <code>Prove.invariants</code> fails the same way, with <code>InvariantsNotProved</code> (<code>Prove.ts:377</code>). A failing test prints the whole report.</p>
+
+      <h2>What a violation says</h2>
+
+      <div class="code-card">
+        <div class="code-head"><span>pnpm falsify</span><span>one bug planted: delete does nothing</span></div>
+        <pre><code>✗ no delete is silent: violated
+      input   {"id":"","name":"\u0000","createdAt":"1970-01-01T00:00:00.000Z"}
+      reason  delete was silent: findById returned the row after delete
+      replay  "[0,\"-6903033630343007\",0,0,[0,0],\"PropertyError\"]"
+      1 run · 2 shrunk</code></pre>
+      </div>
+
+      <p>Three rows. <code>input</code> is the shrunk draft — the smallest one that still fails. <code>reason</code> is the property's own words. <code>replay</code> holds the coordinates that reproduce this run. The header says what ran; <code>Assuming:</code> at the end says what the report does not claim.</p>
+
+      <h2>Where sampling meets proof</h2>
 
       <div class="callout">
-        <span class="label">A harness that cannot fail is decoration</span>
-        <p>Run <code>pnpm falsify</code>. The repository's <code>delete</code> does nothing. P3 fails. The rest pass. A caught regression is the only proof the harness works.</p>
+        <span class="label">Same vocabulary, different rigor</span>
+        <p>Alchemy's Prove module proves invariants with the Z3 solver, over all inputs. Its verdicts add <code>Bounded</code> — <em>proved for short lists only</em> — and <code>Misread</code> — <em>read wrongly</em> (<code>Prove.ts:413</code>). We sample: <code>Arbitrary</code> generates, <code>checkEffect</code> shrinks. The contract is shared. A check ends in a verdict, and a verdict is data. Print it. Assert on it. Fail with it.</p>
       </div>
 
       <h2>Check yourself</h2>
@@ -860,79 +873,82 @@ it(<span class="s">"saves a task"</span>, <span class="k">async</span> () =&gt; 
           <span class="quiz-progress" data-progress></span>
         </div>
 
+        <div class="quiz-question" data-correct="b">
+          <p class="quiz-prompt">A theorem's meta line reads <code>10 runs · 3 sanitized</code>. What did the harness do three times?</p>
+          <div class="quiz-options">
+            <button class="quiz-option" data-option="a"><span class="letter">A</span><span>discarded three drafts as duplicates</span></button>
+            <button class="quiz-option" data-option="b"><span class="letter">B</span><span>rewrote three values the database could not store</span></button>
+            <button class="quiz-option" data-option="c"><span class="letter">C</span><span>ran three extra canaries</span></button>
+            <button class="quiz-option" data-option="d"><span class="letter">D</span><span>shrunk the input three steps</span></button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+          <div class="quiz-explain" hidden><p class="small">Sanitizing rewrites hostile values — lone surrogates, extreme dates — instead of discarding them, so the discard budget survives.</p></div>
+        </div>
+
         <div class="quiz-question" data-correct="c">
-          <p class="quiz-prompt">What replaces the hand-written fixtures?</p>
+          <p class="quiz-prompt">You rename the table in <code>migrate</code> but not in the model. What does the report show?</p>
           <div class="quiz-options">
-            <button class="quiz-option" data-option="a"><span class="letter">A</span><span>a mock of the repository</span></button>
-            <button class="quiz-option" data-option="b"><span class="letter">B</span><span>one fixed seed row per test</span></button>
-            <button class="quiz-option" data-option="c"><span class="letter">C</span><span>the model, through <code>Arbitrary.schema</code></span></button>
-            <button class="quiz-option" data-option="d"><span class="letter">D</span><span>a snapshot file</span></button>
+            <button class="quiz-option" data-option="a"><span class="letter">A</span><span>four violated theorems, one per property</span></button>
+            <button class="quiz-option" data-option="b"><span class="letter">B</span><span>four exhausted theorems</span></button>
+            <button class="quiz-option" data-option="c"><span class="letter">C</span><span>one failed canary, with the reason — and nothing below it</span></button>
+            <button class="quiz-option" data-option="d"><span class="letter">D</span><span>a proved report with a warning line</span></button>
           </div>
           <p class="quiz-feedback" aria-live="polite"></p>
-          <div class="quiz-explain" hidden><p class="small">The model derives the generators. Model changes flow into the tests.</p></div>
-        </div>
-
-        <div class="quiz-question" data-correct="a">
-          <p class="quiz-prompt">Why a fresh database for every property run?</p>
-          <div class="quiz-options">
-            <button class="quiz-option" data-option="a"><span class="letter">A</span><span>generated values can collide</span></button>
-            <button class="quiz-option" data-option="b"><span class="letter">B</span><span>SQLite is slow to start</span></button>
-            <button class="quiz-option" data-option="c"><span class="letter">C</span><span>the migrator requires it</span></button>
-            <button class="quiz-option" data-option="d"><span class="letter">D</span><span>it exercises migrations</span></button>
-          </div>
-          <p class="quiz-feedback" aria-live="polite"></p>
-          <div class="quiz-explain" hidden><p class="small">Two runs can generate the same unique value. Isolation makes each run independent.</p></div>
-        </div>
-
-        <div class="quiz-question" data-correct="d">
-          <p class="quiz-prompt">The generator produced a date near year −200000. What is true?</p>
-          <div class="quiz-options">
-            <button class="quiz-option" data-option="a"><span class="letter">A</span><span>the generator is broken</span></button>
-            <button class="quiz-option" data-option="b"><span class="letter">B</span><span>the schema is wrong</span></button>
-            <button class="quiz-option" data-option="c"><span class="letter">C</span><span>SQLite stores it fine</span></button>
-            <button class="quiz-option" data-option="d"><span class="letter">D</span><span>schema-valid, database-hostile; the harness rewrites it</span></button>
-          </div>
-          <p class="quiz-feedback" aria-live="polite"></p>
-          <div class="quiz-explain" hidden><p class="small">Checks make values schema-valid. Only you know what your database tolerates.</p></div>
+          <div class="quiz-explain" hidden><p class="small">A migrate/model mismatch fails identically for every theorem. The canary fails first, once, with the reason; the generated runs would add nothing.</p></div>
         </div>
 
         <div class="quiz-question" data-correct="b">
-          <p class="quiz-prompt">You hand-roll your own repository next month. What changes in the tests?</p>
+          <p class="quiz-prompt">A violation turned up on CI overnight. A teammate will re-run it locally. What do you send?</p>
           <div class="quiz-options">
-            <button class="quiz-option" data-option="a"><span class="letter">A</span><span>everything; the harness is makeRepository-specific</span></button>
-            <button class="quiz-option" data-option="b"><span class="letter">B</span><span>only the <code>build</code> callback</span></button>
-            <button class="quiz-option" data-option="c"><span class="letter">C</span><span>the four properties</span></button>
-            <button class="quiz-option" data-option="d"><span class="letter">D</span><span>the sanitizer</span></button>
+            <button class="quiz-option" data-option="a"><span class="letter">A</span><span>the header line with the totals</span></button>
+            <button class="quiz-option" data-option="b"><span class="letter">B</span><span>the <code>replay</code> row</span></button>
+            <button class="quiz-option" data-option="c"><span class="letter">C</span><span>the <code>Assuming:</code> list</span></button>
+            <button class="quiz-option" data-option="d"><span class="letter">D</span><span>the <code>input</code> row</span></button>
           </div>
           <p class="quiz-feedback" aria-live="polite"></p>
-          <div class="quiz-explain" hidden><p class="small"><code>build</code> is the seam. The contract stays the same for any repository.</p></div>
+          <div class="quiz-explain" hidden><p class="small"><code>input</code> shows the smallest failing draft. <code>replay</code> carries the run's coordinates — the only one that re-plays the run that found it.</p></div>
+        </div>
+
+        <div class="quiz-question" data-correct="c">
+          <p class="quiz-prompt">In TypeORM-land a red test means re-running with <code>console.log</code>. Here a red <code>verify</code> test means…</p>
+          <div class="quiz-options">
+            <button class="quiz-option" data-option="a"><span class="letter">A</span><span>the same — the failure message carries nothing</span></button>
+            <button class="quiz-option" data-option="b"><span class="letter">B</span><span>run <code>pnpm 0004</code> to see anything at all</span></button>
+            <button class="quiz-option" data-option="c"><span class="letter">C</span><span>read the failure message — it already carries the report</span></button>
+            <button class="quiz-option" data-option="d"><span class="letter">D</span><span>lower <code>runs</code> until it passes</span></button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+          <div class="quiz-explain" hidden><p class="small"><code>verify</code> fails with the report rendered. The violated theorem's rows — input, reason, replay — are already in the test output.</p></div>
         </div>
       </div>
 
       <div class="exercise">
         <h3>Do it now</h3>
         <ol>
-          <li>Run <code>cd playground &amp;&amp; pnpm test</code>. Expect 14 tests, all green.</li>
-          <li>Run <code>pnpm falsify</code>. Name the property that failed.</li>
-          <li>Set <code>runs</code> to 25 in <code>test/spec.ts</code>. Predict the runtime. Run again.</li>
+          <li>Run <code>pnpm 0004</code>. Read the header line and the <code>Assuming:</code> list. What does the report claim, and what does it refuse to claim?</li>
+          <li>Run <code>pnpm falsify</code>. Under the violated theorem, find the row that reproduces the failure.</li>
+          <li>Plant a different bug: in <code>_probe3.ts</code>, change <code>delete: () =&gt; Effect.void</code> to <code>insertVoid: () =&gt; Effect.void</code>. Predict the violated theorem. Run. The report must blame exactly one.</li>
+          <li>In <code>test/spec.ts</code>, rename the table in <code>migrate</code> to <code>groups2</code> and run <code>pnpm test</code>. The <code>verify</code> test fails with the report as its message. Revert.</li>
         </ol>
       </div>
 
       <div class="primary-source">
         <span class="label">Primary source</span>
         <p>
-          Read <a href="../repos/effect/packages/effect/src/Arbitrary.ts">Arbitrary.ts</a>. <code>schema</code>, <code>sampleEffect</code>, and <code>checkEffect</code> are the whole API. Then read <a href="../playground/repositoryPbt.ts">repositoryPbt.ts</a> and the vitest suite in <a href="../playground/test/repository.test.ts">test/</a>. The harness is four properties and a canary over one helper; the suite asserts each theorem.
+          Read <a href="https://github.com/alchemy-run/alchemy/blob/32b476f54974ae4ec50ddc378aa40caabc86ad57/packages/domain/src/Prove.ts">alchemy's Prove.ts</a> — <code>proved</code> (:353), <code>invariants</code> (:377), <code>render</code> (:424). Then <a href="../repos/effect/packages/effect/src/Arbitrary.ts">Arbitrary.ts</a>: <code>CheckResult</code> is <code>Passed | Falsified | Exhausted | ReplayMismatch</code>, and <code>formatCheckFailure</code>'s <em>Property falsified after…</em> envelope is what the report refuses to print. Ours: <a href="../playground/repositoryPbt.ts">repositoryPbt.ts</a> — <code>Verdict</code>, <code>Theorem</code>, <code>proved</code>, <code>verify</code>, <code>render</code>.
         </p>
       </div>
 
       <div class="lesson-footer">
         <p class="ask">
-          <strong>Ask your teacher.</strong> Ask me to add a property you want your own ORM to guarantee.
+          <strong>Ask your teacher.</strong> Ask me what else belongs in a report — timing, seeds, a diff view — and what is noise.
         </p>
         <nav class="lesson-nav">
-          <a class="nav-prev" href="0004-reuse-or-rebuild.html"><span class="dir">Previous</span><span class="title">Reuse or rebuild</span></a>
-          <a class="nav-next" href="0006-the-report-is-the-contract.html"><span class="dir">Next</span><span class="title">The report is the contract</span><span class="desc">Verdicts, not booleans — the report is the failure message.</span></a>
+          <a class="nav-prev" href="0004-the-schema-is-the-fixture.html"><span class="dir">Previous</span><span class="title">The schema is the fixture</span></a>
         </nav>
+        <p class="next">
+          Next: your project. Point <code>spec.ts</code> at your real tables; the report comes with them.
+        </p>
       </div>
     </main>
   </div>

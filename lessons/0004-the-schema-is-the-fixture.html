@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lesson 04 — Reuse or rebuild</title>
+  <title>Lesson 04 — The schema is the fixture</title>
   <style>
 /* ==========================================================================
    Effect SQL course — shared stylesheet
@@ -776,66 +776,81 @@ table.vgrid td.field .decl { display: block; color: var(--muted); font-family: v
   <div class="page">
     <header class="masthead">
       <p class="eyebrow">Effect SQL · Lesson 04</p>
-      <h1>Reuse or rebuild</h1>
-      <p class="subtitle">You have read every line you depend on. Decide what your ORM takes from <code>SqlModel</code> — and what it writes itself.</p>
+      <h1>The schema is the fixture</h1>
+      <p class="subtitle">Effect ships a property runner. Your model derives the generators. One harness tests any repository against a real database.</p>
       <div class="meta">
         <span><strong>Time</strong> 8–10 min</span>
-        <span><strong>Prereq</strong> Lessons 01–03</span>
+        <span><strong>Prereq</strong> Lessons 02, 03</span>
         <span><strong>Effect</strong> 4.1.7</span>
-        <span><strong>Win</strong> a decision table with evidence</span>
+        <span><strong>Win</strong> 4 properties, 40 databases</span>
       </div>
     </header>
 
     <main class="lesson-body">
-      <p class="lede">You have read all the source. Now decide what your ORM takes.</p>
+      <p class="lede">In TypeORM you write fixtures. Here the schema is the fixture.</p>
 
-      <h2>What you know</h2>
+      <h2>What TypeORM does</h2>
 
-      <p>Lesson 01: <code>Model.Class</code> generates the six variants from one declaration. Lesson 02: <code>makeRepository</code> is a handful of <code>SqlSchema</code> calls over four fragments. Lesson 03: fragments compose, and empty lists cannot break the SQL.</p>
-      <p>Nothing left is hidden. The decision is yours now.</p>
+      <div class="code-card">
+        <div class="code-head"><span>task.repository.test.ts</span><span>one file per entity</span></div>
+        <pre><code>beforeEach(<span class="k">async</span> () =&gt; {
+  <span class="k">await</span> dataSource.synchronize(true)   <span class="c">// fresh tables</span>
+})
 
-      <h2>The decision</h2>
+it(<span class="s">"saves a task"</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">await</span> repo.save({ title: <span class="s">"fixed title"</span> })
+  expect(<span class="k">await</span> repo.count()).toBe(1)
+})</code></pre>
+      </div>
+
+      <p>Each entity gets its own fixture file. The values are fixed. The test sees two rows and stops looking.</p>
+      <p>Mock the repository instead and you test the mock. The SQL never runs.</p>
+
+      <h2>The schema is the fixture</h2>
+
+      <p>The model already describes the data. <code>Arbitrary.schema</code> turns it into a generator. Effect 4 ships it in core. No test library needed.</p>
+
+      <pre><code><span class="k">const</span> arbInsert = Arbitrary.schema(Group.insert)
+
+<span class="k">const</span> [draft] = <span class="k">yield*</span> Arbitrary.sampleEffect(arbInsert, { count: 1 })</code></pre>
+
+      <p>It respects the checks. 2000 samples of <code>NonEmptyString</code> held zero empty strings. A rename or a new field updates the tests with the model. The fixtures never drift.</p>
+
+      <h2>One measured caveat</h2>
+
+      <p>Schema-valid is not database-storable. The same probe produced lone surrogates and dates near year −200000. SQLite refuses or mangles them.</p>
+      <p>The harness rewrites hostile values by default. It rewrites instead of discards. Discards can starve the check budget. Pass <code>sanitize</code> or <code>refineInsert</code> to narrow further.</p>
+
+      <h2>The harness</h2>
 
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Your ORM needs</th><th>Decision</th><th>Evidence</th></tr>
+            <tr><th>Property</th><th>Invariant</th></tr>
           </thead>
           <tbody>
-            <tr><td>six variant schemas</td><td><strong>reuse</strong> <code>Model.Class</code></td><td>one declaration; hand-written DTOs drift</td></tr>
-            <tr><td>single-table CRUD</td><td><strong>reuse</strong> <code>makeRepository</code></td><td>four fragments; two dialects; soft delete built in</td></tr>
-            <tr><td>batching behind Effect Query</td><td><strong>reuse</strong> <code>makeResolvers</code>, later</td><td>same operations as resolvers; skip until you need it</td></tr>
-            <tr><td>filtered reads, projections</td><td><strong>write</strong> with <code>SqlSchema.findAll</code></td><td>three steps; the <code>Result</code> schema is arbitrary</td></tr>
-            <tr><td>custom writes, bulk</td><td><strong>write</strong> with <code>SqlSchema.void</code></td><td>same three steps, no row decode</td></tr>
-            <tr><td>joins, relations</td><td><strong>later</strong></td><td>fragments still compose; design it when you need it</td></tr>
+            <tr><td>P1</td><td><code>insert</code> then <code>findById</code> returns the row, compared at the encoded boundary</td></tr>
+            <tr><td>P2</td><td><code>update</code> round-trips the patch; select-only fields stay put</td></tr>
+            <tr><td>P3</td><td><code>delete</code> then <code>findById</code> fails with <code>NoSuchElementError</code></td></tr>
+            <tr><td>P4</td><td><code>insertVoid</code> stores the draft on insert-variant fields</td></tr>
           </tbody>
         </table>
       </div>
 
-      <h2>The seam</h2>
-
-      <p>The repository stops at four operations. Your query surface starts there. The <code>Result</code> schema does not need to be the model. It can be a projection:</p>
-
-      <pre><code><span class="k">export class</span> GroupSummary <span class="k">extends</span> Schema.Class&lt;GroupSummary&gt;(<span class="s">"GroupSummary"</span>)({
-  id: GroupId,
-  name: Schema.String,
-  memberCount: Schema.Int
-})
-
-<span class="k">const</span> listSummaries = SqlSchema.findAll({
-  Request: Schema.Void,
-  Result: GroupSummary,
-  execute: () =&gt; sql<span class="s">`select id, name, memberCount from groups order by name`</span>
+      <pre><code><span class="k">const</span> results = <span class="k">yield*</span> testRepository({
+  Model: Group,
+  idColumn: <span class="s">"id"</span>,
+  build: (sql) =&gt; SqlModel.makeRepository(Group, { ... }),
+  migrate: (sql) =&gt; Effect.asVoid(sql<span class="s">`create table groups (...)`</span>)
 })</code></pre>
 
-      <p>Three of four columns. The extra key in each row is ignored. The type is smaller. That is the seam where your own ORM begins.</p>
+      <p>Every property run builds a fresh in-memory database in its own scope. Generated values cannot collide across runs.</p>
+      <p>The <code>build</code> callback is the seam. Point it at your own repository later. Same four properties. No new fixtures.</p>
 
       <div class="callout">
-        <span class="label">Where does your ORM start?</span>
-        <p>Wrap both sides in one service. Call <code>repo</code> inside some methods. Call fragments inside others. The split is private. The service is your API.</p>
+        <span class="label">A harness that cannot fail is decoration</span>
+        <p>Run <code>pnpm falsify</code>. The repository's <code>delete</code> does nothing. P3 fails. The rest pass. A caught regression is the only proof the harness works.</p>
       </div>
-
-      <p>Void twins exist for that reason. <code>repo.updateVoid(patch)</code> skips the row decode when you do not need the row back. Same fragment, cheaper exit.</p>
 
       <h2>Check yourself</h2>
 
@@ -846,77 +861,77 @@ table.vgrid td.field .decl { display: block; color: var(--muted); font-family: v
         </div>
 
         <div class="quiz-question" data-correct="c">
-          <p class="quiz-prompt">Which need does <code>makeRepository</code> not cover?</p>
+          <p class="quiz-prompt">What replaces the hand-written fixtures?</p>
           <div class="quiz-options">
-            <button class="quiz-option" data-option="a"><span class="letter">A</span><span>insert with the returned row</span></button>
-            <button class="quiz-option" data-option="b"><span class="letter">B</span><span>find by id</span></button>
-            <button class="quiz-option" data-option="c"><span class="letter">C</span><span>reads with filters or projections</span></button>
-            <button class="quiz-option" data-option="d"><span class="letter">D</span><span>delete by id</span></button>
+            <button class="quiz-option" data-option="a"><span class="letter">A</span><span>a mock of the repository</span></button>
+            <button class="quiz-option" data-option="b"><span class="letter">B</span><span>one fixed seed row per test</span></button>
+            <button class="quiz-option" data-option="c"><span class="letter">C</span><span>the model, through <code>Arbitrary.schema</code></span></button>
+            <button class="quiz-option" data-option="d"><span class="letter">D</span><span>a snapshot file</span></button>
           </div>
           <p class="quiz-feedback" aria-live="polite"></p>
-          <div class="quiz-explain" hidden><p class="small">Four operations: insert, update, findById, delete. Everything else is your surface.</p></div>
+          <div class="quiz-explain" hidden><p class="small">The model derives the generators. Model changes flow into the tests.</p></div>
         </div>
 
         <div class="quiz-question" data-correct="a">
-          <p class="quiz-prompt">A query reads three of seven columns. What is <code>Result</code>?</p>
+          <p class="quiz-prompt">Why a fresh database for every property run?</p>
           <div class="quiz-options">
-            <button class="quiz-option" data-option="a"><span class="letter">A</span><span>any schema you define, such as a projection class</span></button>
-            <button class="quiz-option" data-option="b"><span class="letter">B</span><span>always the full model</span></button>
-            <button class="quiz-option" data-option="c"><span class="letter">C</span><span>always a <code>Model.Class</code></span></button>
-            <button class="quiz-option" data-option="d"><span class="letter">D</span><span>the driver decides</span></button>
+            <button class="quiz-option" data-option="a"><span class="letter">A</span><span>generated values can collide</span></button>
+            <button class="quiz-option" data-option="b"><span class="letter">B</span><span>SQLite is slow to start</span></button>
+            <button class="quiz-option" data-option="c"><span class="letter">C</span><span>the migrator requires it</span></button>
+            <button class="quiz-option" data-option="d"><span class="letter">D</span><span>it exercises migrations</span></button>
           </div>
           <p class="quiz-feedback" aria-live="polite"></p>
-          <div class="quiz-explain" hidden><p class="small"><code>Result</code> is arbitrary. Rows carry extra keys. The decode ignores them.</p></div>
-        </div>
-
-        <div class="quiz-question" data-correct="b">
-          <p class="quiz-prompt">How does <code>repo.updateVoid</code> differ from <code>repo.update</code>?</p>
-          <div class="quiz-options">
-            <button class="quiz-option" data-option="a"><span class="letter">A</span><span>it skips the <code>WHERE</code> line</span></button>
-            <button class="quiz-option" data-option="b"><span class="letter">B</span><span>it skips the row decode</span></button>
-            <button class="quiz-option" data-option="c"><span class="letter">C</span><span>it uses a different variant</span></button>
-            <button class="quiz-option" data-option="d"><span class="letter">D</span><span>it batches writes</span></button>
-          </div>
-          <p class="quiz-feedback" aria-live="polite"></p>
-          <div class="quiz-explain" hidden><p class="small">Same request schema, same fragment. <code>SqlSchema.void</code> replaces <code>findOne</code>.</p></div>
+          <div class="quiz-explain" hidden><p class="small">Two runs can generate the same unique value. Isolation makes each run independent.</p></div>
         </div>
 
         <div class="quiz-question" data-correct="d">
-          <p class="quiz-prompt">When does <code>makeResolvers</code> earn its keep?</p>
+          <p class="quiz-prompt">The generator produced a date near year −200000. What is true?</p>
           <div class="quiz-options">
-            <button class="quiz-option" data-option="a"><span class="letter">A</span><span>always, from day one</span></button>
-            <button class="quiz-option" data-option="b"><span class="letter">B</span><span>never, it is deprecated</span></button>
-            <button class="quiz-option" data-option="c"><span class="letter">C</span><span>when you need joins</span></button>
-            <button class="quiz-option" data-option="d"><span class="letter">D</span><span>when you add Effect Query batching</span></button>
+            <button class="quiz-option" data-option="a"><span class="letter">A</span><span>the generator is broken</span></button>
+            <button class="quiz-option" data-option="b"><span class="letter">B</span><span>the schema is wrong</span></button>
+            <button class="quiz-option" data-option="c"><span class="letter">C</span><span>SQLite stores it fine</span></button>
+            <button class="quiz-option" data-option="d"><span class="letter">D</span><span>schema-valid, database-hostile; the harness rewrites it</span></button>
           </div>
           <p class="quiz-feedback" aria-live="polite"></p>
-          <div class="quiz-explain" hidden><p class="small">It wraps the same operations in <code>RequestResolver</code>s. Adopt it when batching is real.</p></div>
+          <div class="quiz-explain" hidden><p class="small">Checks make values schema-valid. Only you know what your database tolerates.</p></div>
+        </div>
+
+        <div class="quiz-question" data-correct="b">
+          <p class="quiz-prompt">You hand-roll your own repository next month. What changes in the tests?</p>
+          <div class="quiz-options">
+            <button class="quiz-option" data-option="a"><span class="letter">A</span><span>everything; the harness is makeRepository-specific</span></button>
+            <button class="quiz-option" data-option="b"><span class="letter">B</span><span>only the <code>build</code> callback</span></button>
+            <button class="quiz-option" data-option="c"><span class="letter">C</span><span>the four properties</span></button>
+            <button class="quiz-option" data-option="d"><span class="letter">D</span><span>the sanitizer</span></button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+          <div class="quiz-explain" hidden><p class="small"><code>build</code> is the seam. The contract stays the same for any repository.</p></div>
         </div>
       </div>
 
       <div class="exercise">
         <h3>Do it now</h3>
         <ol>
-          <li>Run <code>cd playground &amp;&amp; pnpm 0004</code>.</li>
-          <li>Check the summaries. <code>createdAt</code> is gone. The decode dropped it.</li>
-          <li>Add <code>createdAt</code> to <code>GroupSummary</code> as <code>Schema.DateTimeUtc</code>. Predict. Run.</li>
+          <li>Run <code>cd playground &amp;&amp; pnpm test</code>. Expect 14 tests, all green.</li>
+          <li>Run <code>pnpm falsify</code>. Name the property that failed.</li>
+          <li>Set <code>runs</code> to 25 in <code>test/spec.ts</code>. Predict the runtime. Run again.</li>
         </ol>
       </div>
 
       <div class="primary-source">
         <span class="label">Primary source</span>
         <p>
-          Read <a href="../repos/effect/ai-docs/src/40_sql/10_basics.ts">ai-docs/src/40_sql/10_basics.ts</a> again. The <code>Groups</code> service is the "one service hides the split" pattern, in full.
+          Read <a href="../repos/effect/packages/effect/src/Arbitrary.ts">Arbitrary.ts</a>. <code>schema</code>, <code>sampleEffect</code>, and <code>checkEffect</code> are the whole API. Then read <a href="../playground/repositoryPbt.ts">repositoryPbt.ts</a> and the vitest suite in <a href="../playground/test/repository.test.ts">test/</a>. The harness is four properties and a canary over one helper; the suite asserts each theorem.
         </p>
       </div>
 
       <div class="lesson-footer">
         <p class="ask">
-          <strong>Ask your teacher.</strong> Show me your real tables. I will map this decision onto them.
+          <strong>Ask your teacher.</strong> Ask me to add a property you want your own ORM to guarantee.
         </p>
         <nav class="lesson-nav">
           <a class="nav-prev" href="0003-fragments-compose.html"><span class="dir">Previous</span><span class="title">Fragments compose</span></a>
-          <a class="nav-next" href="0005-the-schema-is-the-fixture.html"><span class="dir">Next</span><span class="title">The schema is the fixture</span><span class="desc">Property-based integration tests for any repository.</span></a>
+          <a class="nav-next" href="0005-the-report-is-the-contract.html"><span class="dir">Next</span><span class="title">The report is the contract</span><span class="desc">Verdicts, not booleans — the report is the failure message.</span></a>
         </nav>
       </div>
     </main>

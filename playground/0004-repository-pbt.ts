@@ -1,7 +1,7 @@
 /**
- * Lesson 0005 — Property-based repository tests.
+ * Lesson 0004 — Property-based repository tests.
  *
- * Run me:  pnpm 0005        (or: pnpm test — the vitest suite)
+ * Run me:  pnpm 0004        (or: pnpm test — the vitest suite)
  *
  * Does Arbitrary work with Model.Class, and can a repository be tested
  * against a real db with generated values? Yes — `testRepository` in

@@ -7,10 +7,9 @@ pnpm install     # first time only
 pnpm 0001        # lesson 01: print the six Model variants, each with its TypeORM equivalent
 pnpm 0002        # lesson 02: run makeRepository, print compiled SQL, build a query by hand
 pnpm 0003        # lesson 03: compose fragments (sql.and, sql.in, onDialectOrElse)
-pnpm 0004        # lesson 04: reuse makeRepository, write a projection query
-pnpm 0005        # lesson 05: property-based repository tests (Arbitrary + fresh db per run)
+pnpm 0004        # lesson 04: property-based repository tests (Arbitrary + fresh db per run)
 pnpm probe       # probe: what does Arbitrary generate from Model variants?
-pnpm test        # the vitest suite: 13 tests — repo properties, histories, falsification
+pnpm test        # the vitest suite: 14 tests — repo properties, histories, falsification
 pnpm falsify     # probe: the harness catches a broken repo (delete is a no-op)
 pnpm check       # typecheck everything in this folder
 ```
